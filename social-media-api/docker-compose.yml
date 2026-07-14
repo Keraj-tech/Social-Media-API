@@ -1,0 +1,44 @@
+version: '3.9'
+
+services:
+  api:
+    build: .
+    container_name: social-media-api
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/social_media_db
+    depends_on:
+      mongo:
+        condition: service_healthy
+    volumes:
+      - uploads_data:/app/uploads
+    networks:
+      - social-net
+
+  mongo:
+    image: mongo:7
+    container_name: social-media-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - social-net
+
+volumes:
+  mongo_data:
+  uploads_data:
+
+networks:
+  social-net:
+    driver: bridge
